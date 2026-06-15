@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mùa cống hiến</title>
+  <meta name="description" content="Chọn team đê" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="app">
+    <main id="main-view">
+      <!-- Header -->
+      <div class="header">
+        <span class="live-badge">Live</span>
+        <h1 id="app-title">Mùa cống hiến</h1>
+
+        <div id="sheet-link-wrap" style="display:none">
+          <a id="sheet-link" href="#" target="_blank" rel="noopener noreferrer" class="sheet-link">
+            📊 Xem kết quả 
+          </a>
+        </div>
+
+        <!-- Date picker trigger -->
+        <div id="date-trigger-wrap" style="display:none" class="date-trigger-wrap">
+          <button id="date-trigger-btn" class="date-trigger-btn" onclick="toggleCalendar()">
+            <span>📅</span>
+            <span id="date-trigger-label" class="date-trigger-label"></span>
+            <span id="date-trigger-arrow" class="date-trigger-arrow">▼</span>
+          </button>
+          <!-- Calendar popup -->
+          <div id="calendar-popup" class="calendar-popup" style="display:none">
+            <div class="cal-header">
+              <button class="cal-nav" onclick="calPrevMonth()">‹</button>
+              <span id="cal-month-label" class="cal-month-label"></span>
+              <button class="cal-nav" onclick="calNextMonth()">›</button>
+            </div>
+            <div class="cal-dow-row">
+              <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+            </div>
+            <div id="cal-grid" class="cal-grid"></div>
+            <div class="cal-footer">
+              <button class="cal-today-btn" onclick="resetToDefault()">Sắp diễn ra</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div id="loading" class="loading">Loading matches…</div>
+
+      <!-- Error -->
+      <div id="error-box" class="error-box" style="display:none"></div>
+
+      <!-- Setup required -->
+      <div id="setup-box" class="setup-box" style="display:none">
+        <div class="setup-icon">🔧</div>
+        <h2>Setup Required</h2>
+        <p>Add your Google Service Account credentials and Admin IDs to the environment variables, then restart.</p>
+        <div class="setup-vars">
+          <div><span class="env-key">GOOGLE_SERVICE_ACCOUNT_JSON</span> — service account JSON</div>
+          <div><span class="env-key">ADMIN_IDS</span> — comma-separated admin IDs</div>
+        </div>
+      </div>
+
+      <!-- No matches -->
+      <div id="no-matches-box" class="card center" style="display:none">
+        <div class="big-icon">🏆</div>
+        <h2>No upcoming matches</h2>
+        <p class="muted">Check back soon for the next event.</p>
+      </div>
+
+      <!-- Matches area -->
+      <div id="matches-area" style="display:none">
+        <div id="closed-notice" class="card center" style="display:none">
+          <p class="yellow">⏰ Đóng kèo</p>
+          <p class="muted small" id="cutoff-desc">Mọi kèo đều đóng trước giờ đá là 3 tiếng.</p>
+        </div>
+
+        <div id="user-lookup" class="card" style="display:none">
+          <h2 class="section-label">Điền thông tin</h2>
+          <div class="input-row">
+            <input id="user-query" type="text" placeholder="Số thứ tự hoặc 4 số cuối ID" autocomplete="off" />
+            <button id="find-btn" onclick="handleLookup()">Kiểm tra</button>
+          </div>
+          <div id="found-user" class="found-user" style="display:none"></div>
+          <div id="lookup-error" class="field-error" style="display:none"></div>
+        </div>
+
+        <div id="match-cards"></div>
+
+        <div id="submit-area" style="display:none">
+          <button id="submit-btn" class="submit-btn" onclick="handleSubmit()" disabled>Chốt đơn</button>
+          <p id="pick-hint" class="muted small center-text">Chọn ít nhất 1 kèo trước khi chốt đơn</p>
+          <p id="submit-error" class="field-error center-text" style="display:none"></p>
+        </div>
+
+        <div id="success-box" class="card center" style="display:none">
+          <div class="big-icon">🎉</div>
+          <h2 class="green">Đã chốt đơn!</h2>
+          <p class="muted">Còn thở còn gỡ, <strong id="success-name"></strong>!</p>
+          <div id="success-picks"></div>
+          <button class="link-btn" onclick="resetAfterSubmit()">Quay lại</button>
+        </div>
+      </div>
+
+      <!-- Admin toggle -->
+      <div id="admin-toggle" class="admin-footer">
+        <details>
+          <summary>Admin access</summary>
+          <div class="input-row mt-sm">
+            <input id="admin-input" type="password" placeholder="Admin ID" />
+            <button onclick="handleAdminLogin()">Enter</button>
+          </div>
+          <p id="admin-auth-error" class="field-error" style="display:none"></p>
+        </details>
+      </div>
+    </main>
+
+    <!-- Floating scroll buttons (admin only) -->
+    <button id="scroll-top-btn" class="scroll-end-btn scroll-top-btn" onclick="scrollToTop()" title="Jump to top" style="display:none">↑</button>
+    <button id="scroll-end-btn" class="scroll-end-btn" onclick="scrollToBottom()" title="Jump to bottom" style="display:none">↓</button>
+
+    <!-- Admin panel -->
+    <main id="admin-view" style="display:none">
+      <div class="header">
+        <div>
+          <span class="admin-badge">Admin</span>
+          <h1>Manage Matches</h1>
+        </div>
+        <button class="link-btn" onclick="closeAdmin()">← Về lại trang chủ</button>
+      </div>
+
+      <div id="admin-loading" class="loading">Loading…</div>
+
+      <div id="admin-content" style="display:none">
+        <p class="muted small">
+          Date/time example: <code class="yellow-code">12/06/2026 2am</code>.<br> 
+          Đội thắng: để trống đến khi có kết quả đá.<br>
+          Chấp số dương là đội 1 (Bên trái) chấp, số âm là đội 2 (Bên phải) chấp.
+        </p>
+
+        <div id="admin-matches"></div>
+        <button class="add-match-btn" onclick="addMatch()">+ Thêm lịch</button>
+        <button class="save-btn" onclick="handleSave()" id="save-btn">Lưu lịch đá banh mới</button>
+
+        <div class="score-section">
+          <p class="muted small">Sau khi chốt team thắng kèo, bấm tính tiền để tự động tính điểm và quy ra tiền.</p>
+          <button class="recalc-btn" onclick="handleRecalculate()" id="recalc-btn">🏆 Tính tiền</button>
+        </div>
+
+        <p id="admin-error" class="field-error center-text" style="display:none"></p>
+        <p id="admin-success" class="success-text center-text" style="display:none"></p>
+      </div>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
